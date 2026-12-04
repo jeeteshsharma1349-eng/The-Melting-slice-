@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111318"><meta name="description" content="Zaika Food Junction offline billing and thermal receipt app">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
+<title>Zaika Billing</title>
+<style>
+:root{--bg:#0e1014;--panel:#171a20;--panel2:#20242c;--line:#303640;--text:#f4f5f7;--muted:#a6adb8;--red:#ed292f;--gold:#ffc928;--green:#21b66f}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#24232a 0,#0e1014 52%);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:22px 16px 18px;text-align:center;background:linear-gradient(135deg,#191b20,#090a0d);border-bottom:1px solid #3a3030}
+.brand{font-size:clamp(28px,7vw,43px);font-weight:900;letter-spacing:-1.5px}.brand span{color:var(--gold)}.tag{color:#c8cbd1;font-size:12px;letter-spacing:3px;text-transform:uppercase}
+.shopline{font-size:12px;color:#aeb3bd;margin-top:8px}
+nav{display:flex;gap:8px;padding:12px;overflow:auto;position:sticky;top:0;background:#111318ed;z-index:3;border-bottom:1px solid var(--line)}
+nav button{flex:1;min-width:76px;border:1px solid var(--line);border-radius:12px;padding:11px 9px;background:#1a1d23;color:#c8cbd2;font-weight:700}
+nav button.active{background:var(--red);color:white;border-color:var(--red)}
+main{max-width:1050px;margin:auto;padding:14px;display:grid;grid-template-columns:1fr;gap:14px}
+.panel{background:linear-gradient(145deg,#1a1d23,#14161b);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 8px 28px #0003}
+h2{margin:0 0 15px;font-size:20px}h3{margin:0 0 10px;font-size:16px}
+label{display:block;color:#aeb4bf;font-size:12px;font-weight:700;margin:10px 0 6px}
+input,select{width:100%;background:#0f1116;border:1px solid #373d47;color:white;border-radius:11px;padding:13px;font-size:16px;outline:none}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btn{border:0;border-radius:12px;padding:14px;font-weight:800;font-size:15px;cursor:pointer;color:white;background:#343943}
+.primary{background:linear-gradient(135deg,#fa353b,#c81720)}.green{background:#159957}.blue{background:#1769d2}.gold{color:#171717;background:var(--gold)}.full{width:100%;margin-top:10px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #2a2e36}.item:last-child{border:0}.item small{display:block;color:var(--muted);margin-top:3px}.amount{font-weight:800;white-space:nowrap}.mini{padding:6px 10px;border-radius:8px;border:1px solid #414752;background:#22262d;color:white}
+.totalbox{margin-top:12px;border-top:1px dashed #454b55;padding-top:12px}.totalrow{display:flex;justify-content:space-between;padding:6px 0;color:#c8cbd1}.grand{font-size:25px;font-weight:900;color:var(--gold)}
+.muted{color:var(--muted);font-size:12px}.tabscreen{display:none}.tabscreen.show{display:block}.historyrow{padding:12px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+footer{text-align:center;color:#777f8b;padding:20px;font-size:12px}
+@media(min-width:780px){main{grid-template-columns:1.05fr .95fr}.wide{grid-column:1/-1}}
+@media print{
+ body{background:white;color:#000;font:12px monospace}header,nav,.no-print,.panel:not(.receipt-panel),footer{display:none!important}
+ main{display:block;padding:0;margin:0}.receipt-panel{display:block!important;border:0;padding:0;background:white;box-shadow:none;width:100%;max-width:none}
+ #receipt{color:#000;background:#fff;width:100%;padding:0;margin:0}.receipthead{text-align:center}.receipthead h2{font-size:18px;margin:0}.receipthead p{margin:2px 0}
+ .rline{border-top:1px dashed #000;margin:7px 0}.receipt-table{width:100%;border-collapse:collapse;font-size:11px}.receipt-table td{padding:3px 0}.receipt-table .right{text-align:right}
+ .receipt-total{font-weight:bold;font-size:16px;text-align:right}.thanks{text-align:center;margin-top:10px}
+ @page{margin:3mm;size:58mm auto}
+ body.print80 @page{size:80mm auto}
+}
+</style></head>
+<body>
+<header><div class="brand">ZAika <span>FOOD JUNCTION</span></div><div class="tag">Fast Food • Freshly Made</div>
+<div class="shopline">VPO Dhatrath, Jind, Haryana · 8307717334 · 7027213580</div></header>
+<nav class="no-print"><button class="active" data-tab="billing">🧾 Billing</button><button data-tab="history">📚 Bills</button><button data-tab="menu">🍔 Menu</button><button data-tab="settings">⚙️ Settings</button></nav>
+<main>
+<section class="tabscreen show" id="billing">
+<div class="panel no-print"><h2>New Bill</h2>
+<label>Item name</label><input id="iname" placeholder="e.g. Burger" autocomplete="off">
+<div class="row"><div><label>Price (₹)</label><input id="price" type="number" min="0" step="0.5" placeholder="30"></div><div><label>Quantity</label><input id="qty" type="number" min="1" value="1"></div></div>
+<button class="btn primary full" id="add">＋ Add item to bill</button>
+<div class="muted" style="margin-top:8px">Tip: tap a saved menu item below to fill it quickly.</div>
+<div id="quickmenu"></div></div>
+<div class="panel no-print"><h2>Bill Items <span class="muted" id="itemcount"></span></h2><div id="cart"><p class="muted">Add items to start a bill.</p></div>
+<div class="totalbox"><div class="totalrow"><span>Subtotal</span><b id="subtotal">₹0.00</b></div><div class="totalrow"><span>Discount (₹)</span><input id="discount" type="number" min="0" value="0" style="max-width:110px;padding:7px;text-align:right"></div><div class="totalrow grand"><span>Total</span><span id="total">₹0.00</span></div></div>
+<div class="row"><button class="btn" id="clear">Clear bill</button><button class="btn green" id="save">Save & Generate</button></div></div>
+<div class="panel receipt-panel"><div id="receipt"><p class="muted">Receipt preview appears here.</p></div><div class="no-print"><label>Thermal paper</label><select id="paper"><option value="58">58 mm</option><option value="80">80 mm</option><option value="receipt">A4 preview / browser default</option></select>
+<button class="btn blue full" id="print">🖨️ Print Thermal Bill</button><button class="btn full" id="share">Share receipt text</button></div></div>
+</section>
+<section class="tabscreen" id="history"><div class="panel wide"><h2>Saved Bills</h2><div id="historylist"></div><button class="btn" id="export">Export bills CSV</button></div></section>
+<section class="tabscreen" id="menu"><div class="panel wide"><h2>Saved Menu</h2><p class="muted">Manage commonly used products for quick billing.</p><div id="menulist"></div><div class="row"><input id="mname" placeholder="Item name"><input id="mprice" type="number" placeholder="Price ₹"></div><button class="btn primary full" id="menuadd">Add menu item</button></div></section>
+<section class="tabscreen" id="settings"><div class="panel wide"><h2>Shop & App Settings</h2><label>Shop name</label><input id="shopname" value="Zaika Food Junction"><label>Address</label><input id="address" value="VPO Dhatrath, Jind, Haryana"><label>Phone numbers</label><input id="phones" value="8307717334, 7027213580"><label>Receipt footer</label><input id="footer" value="Thank you! Visit again."><button class="btn green full" id="settingssave">Save settings</button><button class="btn full" id="install" hidden>📲 Install app on phone</button><p class="muted">Bills and menu are saved locally on this device. Export CSV regularly as a backup.</p></div></section>
+</main><footer>Zaika Billing · Offline-first · Your billing data stays on this device</footer>
+<script>
+const $=id=>document.getElementById(id);let cart=[],menu=JSON.parse(localStorage.menu||'[{"name":"Burger","price":30},{"name":"Chowmein","price":40},{"name":"Momos","price":50},{"name":"Pizza","price":80},{"name":"Pasta","price":70},{"name":"Sandwich","price":45}]'),bills=JSON.parse(localStorage.bills||'[]'),settings=JSON.parse(localStorage.settings||'{}'),lastBill=null;
+const money=n=>'₹'+Number(n||0).toFixed(2);const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function saveLocal(){localStorage.menu=JSON.stringify(menu);localStorage.bills=JSON.stringify(bills);localStorage.settings=JSON.stringify(settings)}
+function cfg(){ $('shopname').value=settings.name||'Zaika Food Junction';$('address').value=settings.address||'VPO Dhatrath, Jind, Haryana';$('phones').value=settings.phones||'8307717334, 7027213580';$('footer').value=settings.footer||'Thank you! Visit again.'}
+function total(){return Math.max(0,cart.reduce((s,x)=>s+x.price*x.qty,0)-Number($('discount').value||0))}
+function renderCart(){let sub=cart.reduce((s,x)=>s+x.price*x.qty,0);$('itemcount').textContent=cart.length?`(${cart.length})`:'';$('subtotal').textContent=money(sub);$('total').textContent=money(total());
+$('cart').innerHTML=cart.length?cart.map((x,i)=>`<div class="item"><div><b>${esc(x.name)}</b><small>${money(x.price)} × ${x.qty}</small></div><div class="amount">${money(x.price*x.qty)} <button class="mini" onclick="delItem(${i})">✕</button></div></div>`).join(''):'<p class="muted">Add items to start a bill.</p>';renderReceipt()}
+function delItem(i){cart.splice(i,1);renderCart()}
+function addItem(){let name=$('iname').value.trim(),price=Number($('price').value),qty=Math.max(1,parseInt($('qty').value)||1);if(!name||!Number.isFinite(price)||price<0){alert('Item name aur valid price enter karein.');return}cart.push({name,price,qty});$('iname').value='';$('price').value='';$('qty').value=1;renderCart()}
+function renderReceipt(b=lastBill){if(!b){$('receipt').innerHTML='<div class="muted">Receipt preview appears here after adding items.</div>';return}let s=settings;$('receipt').innerHTML=`<div class="receipthead"><h2>${esc(s.name||'Zaika Food Junction')}</h2><p>${esc(s.address||'VPO Dhatrath, Jind, Haryana')}</p><p>${esc(s.phones||'8307717334, 7027213580')}</p></div><div class="rline"></div><div style="text-align:center;font-weight:bold">CASH BILL</div><p>Bill: ${esc(b.id)}<br>${new Date(b.date).toLocaleString('en-IN')}</p><div class="rline"></div><table class="receipt-table"><thead><tr><td>Item</td><td class="right">Qty</td><td class="right">Amt</td></tr></thead><tbody>${b.items.map(x=>`<tr><td>${esc(x.name)}<br><small>${money(x.price)} each</small></td><td class="right">${x.qty}</td><td class="right">${money(x.price*x.qty)}</td></tr>`).join('')}</tbody></table><div class="rline"></div><p>Subtotal: <span style="float:right">${money(b.sub)}</span></p><p>Discount: <span style="float:right">${money(b.discount)}</span></p><div class="receipt-total">TOTAL ${money(b.total)}</div><div class="rline"></div><div class="thanks">${esc(s.footer||'Thank you! Visit again.')}</div>`}
+function renderQuick(){ $('quickmenu').innerHTML=menu.map((x,i)=>`<button class="mini" style="margin:5px 4px 0 0" onclick="quick(${i})">${esc(x.name)} · ${money(x.price)}</button>`).join('')}
+function quick(i){$('iname').value=menu[i].name;$('price').value=menu[i].price;$('qty').focus()}
+function saveBill(){if(!cart.length){alert('Bill mein items add karein.');return}let sub=cart.reduce((s,x)=>s+x.price*x.qty,0);let b={id:'ZFJ-'+Date.now().toString().slice(-7),date:new Date().toISOString(),items:cart.map(x=>({...x})),sub,discount:Number($('discount').value||0),total:total()};bills.unshift(b);lastBill=b;saveLocal();renderReceipt(b);renderHistory();alert('Bill saved. Ab Print Bill dabayein.')}
+function renderHistory(){$('historylist').innerHTML=bills.length?bills.map((b,i)=>`<div class="historyrow"><div><b>${b.id}</b><div class="muted">${new Date(b.date).toLocaleString()} · ${b.items.length} lines</div><button class="mini" onclick="viewBill(${i})">View / Print</button></div><b>${money(b.total)}</b></div>`).join(''):'<p class="muted">No saved bills yet.</p>'}
+function viewBill(i){lastBill=bills[i];renderReceipt(lastBill);document.querySelector('[data-tab="billing"]').click();window.scrollTo({top:0,behavior:'smooth'})}
+function renderMenu(){$('menulist').innerHTML=menu.map((x,i)=>`<div class="item"><span>${esc(x.name)} <b>${money(x.price)}</b></span><button class="mini" onclick="removeMenu(${i})">Remove</button></div>`).join('')}
+function removeMenu(i){menu.splice(i,1);saveLocal();renderMenu();renderQuick()}
+document.querySelectorAll('nav button').forEach(btn=>btn.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===btn));document.querySelectorAll('.tabscreen').forEach(x=>x.classList.toggle('show',x.id===btn.dataset.tab))});
+$('add').onclick=addItem;$('price').addEventListener('keydown',e=>{if(e.key==='Enter')addItem()});$('discount').oninput=renderCart;
+$('clear').onclick=()=>{if(confirm('Current bill clear karein?')){cart=[];$('discount').value=0;renderCart()}};
+$('save').onclick=saveBill;$('print').onclick=()=>{if(!lastBill&&cart.length){let sub=cart.reduce((s,x)=>s+x.price*x.qty,0);lastBill={id:'DRAFT',date:new Date().toISOString(),items:cart,sub,discount:Number($('discount').value||0),total:total()};renderReceipt(lastBill)}if(!lastBill){alert('Pehle bill banayein');return}document.body.classList.toggle('print80',$('paper').value==='80');window.print()};
+$('share').onclick=async()=>{let b=lastBill;if(!b){alert('Bill generate karein');return}let txt=`${settings.name||'Zaika Food Junction'}\n${b.id}\n${b.items.map(x=>`${x.name} x${x.qty} = ₹${x.price*x.qty}`).join('\n')}\nTOTAL: ₹${b.total}`;if(navigator.share)try{await navigator.share({text:txt})}catch(e){}else{await navigator.clipboard.writeText(txt);alert('Receipt text copied')}};
+$('menuadd').onclick=()=>{let n=$('mname').value.trim(),p=Number($('mprice').value);if(!n||!Number.isFinite(p)||p<0)return alert('Name aur price enter karein');menu.push({name:n,price:p});$('mname').value='';$('mprice').value='';saveLocal();renderMenu();renderQuick()};
+$('settingssave').onclick=()=>{settings={name:$('shopname').value.trim(),address:$('address').value.trim(),phones:$('phones').value.trim(),footer:$('footer').value.trim()};saveLocal();renderReceipt();alert('Settings saved')};
+$('export').onclick=()=>{let csv='Bill ID,Date,Items,Total\\n'+bills.map(b=>`"${b.id}","${b.date}","${b.items.map(x=>x.name+' x'+x.qty).join('; ')}",${b.total}`).join('\\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='zaika-bills.csv';a.click()};
+cfg();renderCart();renderQuick();renderMenu();renderHistory();renderReceipt();
+let deferred;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('install').hidden=false});$('install').onclick=async()=>{if(deferred){deferred.prompt();await deferred.userChoice;deferred=null}else alert('Chrome menu ⋮ → Add to Home screen / Install app')};
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script></body></html>
